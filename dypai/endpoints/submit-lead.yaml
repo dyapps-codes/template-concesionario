@@ -1,0 +1,51 @@
+name: submit-lead
+method: POST
+description: Public lead submission (inquiry, valuation, callback, financing)
+trigger:
+  http_api:
+    auth_mode: public
+input:
+  type: object
+  required: [customer_name, customer_phone]
+  properties:
+    type: { type: string, default: "inquiry" }
+    vehicle_id: { type: string }
+    customer_name: { type: string }
+    customer_email: { type: string }
+    customer_phone: { type: string }
+    message: { type: string }
+    trade_in_make: { type: string }
+    trade_in_model: { type: string }
+    trade_in_year: { type: integer }
+    trade_in_km: { type: integer }
+    source: { type: string, default: "website" }
+output:
+  type: object
+  properties:
+    id: { type: string }
+    lead_number: { type: string }
+workflow:
+  nodes:
+    - id: insert
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        INSERT INTO public.leads (
+          type, vehicle_id, customer_name, customer_email, customer_phone, message,
+          trade_in_make, trade_in_model, trade_in_year, trade_in_km, source
+        )
+        VALUES (
+          COALESCE(${input.type}, 'inquiry'),
+          NULLIF(${input.vehicle_id}, '')::uuid,
+          ${input.customer_name},
+          COALESCE(${input.customer_email}, ''),
+          ${input.customer_phone},
+          COALESCE(${input.message}, ''),
+          COALESCE(${input.trade_in_make}, ''),
+          COALESCE(${input.trade_in_model}, ''),
+          ${input.trade_in_year},
+          ${input.trade_in_km},
+          COALESCE(${input.source}, 'website')
+        )
+        RETURNING id, lead_number

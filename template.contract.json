@@ -1,0 +1,299 @@
+{
+  "contract_version": "1",
+  "slug": "template-concesionario",
+  "version": "1.0.0",
+  "name": "Concesionario — Catalogo, Leads y Test Drives",
+  "short_description": "Plantilla concesionario multimarca: catalogo de vehiculos con filtros, leads en kanban, agenda de pruebas, ventas y admin completo.",
+  "long_description": "Vertical mixed para concesionarios independientes (multimarca, especialistas en ocasion, Km0, premium). Landing publica dark automotive con hero industrial (Anton uppercase masivo), pagina /inventario con filtros laterales (marca, combustible, carroceria, precio max, ano min, transmision) + ordenacion + grid responsive, ficha de vehiculo /coche/:id con galeria + spec sheet + equipamiento + simulador de financiacion (entrada + plazo, calculo TAE 7%) + similares + form 'me interesa' + form prueba de conduccion. Admin pesado: dashboard live con KPIs (disponibles, leads pendientes, pruebas hoy, ventas mes con facturacion), vehiculos CRUD con foto/galeria/equipamiento/precio/IVA/destacado/estado, LEADS EN KANBAN (new -> contacted -> qualified -> negotiating -> won/lost) con prioridad y asignacion, detalle de lead con cliente + vehiculo de interes + notas + atajos llamar/whatsapp/email, PRUEBAS en agenda semanal con dialog edit, VENTAS con filtro por rango + registro de venta desde ficha del vehiculo (marca como vendido + cierra lead como ganado automaticamente), ajustes con identidad/contacto/garantia. Stack Vite + React 19 + Tailwind 3, Anton + Geist, paleta negro premium + motor orange. Backend 5 tablas + 21 endpoints (5 publicos + 16 admin).",
+  "status": "staging",
+  "template_type": "vertical",
+  "maturity": "stable",
+  "quality_score": 0.92,
+  "source": {
+    "kind": "github",
+    "repo": "dyapps-codes/template-concesionario",
+    "ref": "main",
+    "path": "",
+    "uri": "https://github.com/dyapps-codes/template-concesionario"
+  },
+  "selection": {
+    "categories": ["vertical", "mixed-app", "concesionario", "automotive", "car-dealer", "vehicle-sales"],
+    "tags": ["vite", "react", "typescript", "tailwind", "concesionario", "coches", "vehiculos", "ocasion", "km0", "leads", "test-drive", "financiacion", "automotive", "dealer"],
+    "aliases": [
+      "concesionario", "concesionario multimarca", "concesionario coches",
+      "venta de coches", "coches de ocasion", "coches km0", "vehiculos ocasion",
+      "compraventa coches", "compraventa vehiculos", "vehiculos seminuevos",
+      "car dealer", "dealership", "auto dealer",
+      "tasacion coche", "valuacion vehiculo", "lead automotive",
+      "agenda test drives", "prueba de conduccion", "agenda pruebas",
+      "stand de coches", "exposicion vehiculos", "showroom coches"
+    ],
+    "first_message_examples": [
+      "Quiero una web para mi concesionario",
+      "App para vender coches de ocasion",
+      "Necesito catalogo de vehiculos con filtros y leads",
+      "Web para concesionario multimarca con financiacion",
+      "Plataforma para mi stand de coches con admin",
+      "Gestor de leads y pruebas para concesionario",
+      "Web con catalogo de coches y formulario de tasacion",
+      "Necesito CRM ligero para concesionario con kanban de leads"
+    ],
+    "negative_examples": [
+      "Taller mecanico con OTs y citas (eso es template-taller-mecanico)",
+      "Marketplace tipo Wallapop/Coches.net (no es un marketplace)",
+      "Ecommerce de piezas y recambios (eso es template-ecommerce)",
+      "Concesionario oficial con feed SAP/multi-pais (extender)",
+      "App de leasing/renting puro (carece de flota propia)"
+    ],
+    "use_case_keywords": {
+      "primary": ["concesionario", "coches", "vehiculos", "ocasion", "leads", "test drive", "venta", "tasacion"],
+      "natural_language": ["vender coches", "captar leads de coches", "agendar prueba", "gestionar stock de coches", "tasar coche del cliente"],
+      "domains": ["automotive", "car-dealership", "auto-sales", "vehicle-trading"],
+      "actions": ["publicar vehiculo", "captar lead", "agendar prueba", "tasar coche entrante", "registrar venta", "marcar reservado"],
+      "anti": ["taller mecanico", "marketplace", "renting", "ecommerce recambios"]
+    },
+    "industries": ["automotive", "car-dealership", "auto-retail", "vehicle-sales"],
+    "use_cases": ["vehicle-catalog", "lead-pipeline", "test-drive-booking", "sale-recording", "trade-in-valuation"],
+    "visual_styles": ["dark-automotive", "motor-orange", "anton-uppercase", "premium-dealership"],
+    "best_for": [
+      "Concesionarios multimarca de ocasion con 20-200 unidades.",
+      "Compraventas independientes con stand fisico + presencia online.",
+      "Equipos pequenos (1-5 vendedores) que necesitan kanban de leads y agenda de pruebas.",
+      "Negocios que aceptan coche del cliente como entrada (tasacion incluida)."
+    ],
+    "not_for": [
+      "Concesionarios oficiales con feed SAP o multi-pais (extender con import jobs).",
+      "Marketplaces multi-vendedor tipo Wallapop o Coches.net.",
+      "Renting puro o leasing sin venta directa.",
+      "Tiendas de recambios al publico (usar template-ecommerce)."
+    ]
+  },
+  "agent_decision_signals": {
+    "must_match_one_of": ["concesionario", "coches", "vehiculos", "compraventa", "ocasion", "km0", "venta de coches", "dealer", "stand de coches"],
+    "must_not_match": ["taller mecanico", "marketplace", "renting", "ecommerce recambios"],
+    "ambiguous_signal_action": "prefer_if_user_mentions_dealership_or_vehicle_catalog",
+    "fallback_priority": "high",
+    "selection_hint": "Usar cuando el usuario describe un concesionario o compraventa con catalogo, leads y pruebas. Si pide gestion de reparaciones/OTs usar template-taller-mecanico."
+  },
+  "access_profile": {
+    "app_visibility": "mixed",
+    "auth_scope": "admin_only",
+    "has_public_area": true,
+    "has_admin_area": true,
+    "root_requires_auth": false,
+    "home_path": "/",
+    "inventory_path": "/inventario",
+    "vehicle_detail_path": "/coche/:id",
+    "admin_path": "/admin",
+    "login_path": "/login",
+    "forgot_password_path": "/forgot-password",
+    "password_recovery_path": "/reset-password",
+    "notes": "Landing publica en /. Catalogo en /inventario. Ficha en /coche/:id. Admin bajo /admin/*."
+  },
+  "routes": [
+    { "path": "/", "name": "Home", "visibility": "public", "component": "src/pages/public/Home.tsx", "purpose": "Landing - Hero + Featured + Financiacion + Ubicacion" },
+    { "path": "/inventario", "name": "Inventario", "visibility": "public", "component": "src/pages/public/Inventory.tsx", "purpose": "Catalogo con filtros laterales + orden + grid responsive" },
+    { "path": "/coche/:id", "name": "Vehiculo", "visibility": "public", "component": "src/pages/public/VehicleDetail.tsx", "purpose": "Galeria + spec sheet + equipamiento + simulador financiacion + similares + lead + test drive" },
+    { "path": "/login", "name": "Login", "visibility": "public", "component": "src/pages/auth/Login.tsx", "purpose": "Acceso staff" },
+    { "path": "/forgot-password", "name": "Forgot", "visibility": "public", "component": "src/pages/auth/ForgotPassword.tsx", "purpose": "Recuperacion" },
+    { "path": "/reset-password", "name": "Reset", "visibility": "public", "component": "src/pages/auth/ResetPassword.tsx", "purpose": "Cambio password" },
+    { "path": "/admin", "name": "Dashboard", "visibility": "private", "component": "src/pages/admin/Dashboard.tsx", "purpose": "KPIs + leads recientes + proximas pruebas (refresh 20s)" },
+    { "path": "/admin/vehiculos", "name": "Vehiculos", "visibility": "private", "component": "src/pages/admin/Vehicles.tsx", "purpose": "Grid de cards con foto, estado, leads activos" },
+    { "path": "/admin/vehiculos/:id", "name": "Vehiculo detalle", "visibility": "private", "component": "src/pages/admin/VehicleDetail.tsx", "purpose": "Editor completo + leads/pruebas asociados + registrar venta" },
+    { "path": "/admin/leads", "name": "Leads", "visibility": "private", "component": "src/pages/admin/Leads.tsx", "purpose": "Kanban 4 columnas (new -> contacted -> qualified -> negotiating)" },
+    { "path": "/admin/leads/:id", "name": "Lead detalle", "visibility": "private", "component": "src/pages/admin/LeadDetail.tsx", "purpose": "Editor con cliente + vehiculo + notas + atajos llamar/whatsapp/email" },
+    { "path": "/admin/pruebas", "name": "Pruebas", "visibility": "private", "component": "src/pages/admin/TestDrives.tsx", "purpose": "Agenda semanal con dialog edit" },
+    { "path": "/admin/ventas", "name": "Ventas", "visibility": "private", "component": "src/pages/admin/Sales.tsx", "purpose": "Listado con filtros por rango y total facturado" },
+    { "path": "/admin/ajustes", "name": "Ajustes", "visibility": "private", "component": "src/pages/admin/Settings.tsx", "purpose": "Identidad, contacto, garantia por defecto, anuncio" }
+  ],
+  "design_system": {
+    "color_space": "HSL",
+    "theme_file": "src/globals.css",
+    "tailwind_version": "3.4.x",
+    "fonts": { "sans": "Geist", "display": "Anton (uppercase masivo automotive)", "mono": "Geist Mono" },
+    "palette": {
+      "intent": "dark premium automotive - black + motor orange",
+      "primary": "0 0% 8% (near-black)",
+      "accent": "18 100% 55% (motor orange)",
+      "background": "0 0% 100% (white)",
+      "radius": "0.25rem"
+    },
+    "guidance": "Estetica automotive premium dark. Anton da impacto motor/sport. NO usar paletas suaves o serif."
+  },
+  "frontend_contract": {
+    "framework": "vite-react",
+    "language": "typescript",
+    "router": "react-router-dom",
+    "styling": "tailwindcss 3.4 + shadcn primitives",
+    "icons": "lucide-react",
+    "state": ["React state", "DealershipContext (settings publicos)"],
+    "deps_extra": ["date-fns (agenda semanal de pruebas)"],
+    "sdk": {
+      "client_file": "src/lib/dypai.ts",
+      "import": "import { dypai } from '@/lib/dypai'",
+      "api_patterns": [
+        "dypai.api.get('list-vehicles-public', { params: filters })",
+        "dypai.api.get('get-vehicle-public', { params: { id } })",
+        "dypai.api.post('submit-lead', body)",
+        "dypai.api.post('submit-test-drive', body)",
+        "dypai.api.post('admin-record-sale', body)"
+      ],
+      "auth_patterns": ["useAuth()", "ProtectedRoute"]
+    },
+    "entrypoints": ["src/main.tsx", "src/App.tsx"],
+    "important_directories": ["src/components/landing", "src/components/layout", "src/components/ui", "src/pages/public", "src/pages/admin", "src/pages/auth", "src/lib", "dypai/endpoints", "dypai/schema.sql"],
+    "safe_to_replace": ["src/pages/public/Home.tsx", "src/components/landing"],
+    "preserve_unless_requested": ["src/lib/dypai.ts", "src/lib/dealership-context.tsx", "src/pages/auth", "src/pages/public/VehicleDetail.tsx"]
+  },
+  "backend_contract": {
+    "mode": "domain-backend-included",
+    "has_dypai_folder": true,
+    "built_in_capabilities": ["auth", "vehicle-catalog", "lead-pipeline", "test-drive-management", "sales-recording", "dashboard"],
+    "endpoints": [
+      "get-dealership-settings", "list-vehicles-public", "get-vehicle-public",
+      "submit-lead", "submit-test-drive",
+      "admin-dashboard",
+      "admin-list-vehicles", "admin-get-vehicle", "admin-save-vehicle", "admin-delete-vehicle",
+      "admin-list-leads", "admin-get-lead", "admin-save-lead", "admin-delete-lead",
+      "admin-list-test-drives", "admin-save-test-drive", "admin-delete-test-drive",
+      "admin-list-sales", "admin-record-sale",
+      "admin-get-settings", "admin-save-settings"
+    ],
+    "workflows": [],
+    "guidance": [
+      "list-vehicles-public devuelve tambien facets (marcas + min/max precio + total) para que el filtro lateral muestre solo opciones reales.",
+      "submit-test-drive crea ademas un lead tipo test_drive asociado.",
+      "admin-record-sale es atomico: crea sale + marca vehiculo como sold + cierra lead como won.",
+      "admin-save-lead actualiza contacted_at al pasar a contacted/qualified/negotiating, y closed_at al pasar a won/lost."
+    ]
+  },
+  "backend_reuse_contract": {
+    "existing_tables": ["vehicles", "leads", "test_drives", "sales", "dealership_settings"],
+    "existing_endpoints": [
+      "get-dealership-settings", "list-vehicles-public", "get-vehicle-public",
+      "submit-lead", "submit-test-drive",
+      "admin-dashboard",
+      "admin-list-vehicles", "admin-get-vehicle", "admin-save-vehicle", "admin-delete-vehicle",
+      "admin-list-leads", "admin-get-lead", "admin-save-lead", "admin-delete-lead",
+      "admin-list-test-drives", "admin-save-test-drive", "admin-delete-test-drive",
+      "admin-list-sales", "admin-record-sale",
+      "admin-get-settings", "admin-save-settings"
+    ],
+    "platform_capabilities": ["auth"],
+    "must_reuse": [
+      "Auth del SDK DYPAI", "ProtectedRoute para /admin/*",
+      "submit-lead y submit-test-drive (NO duplicar)",
+      "admin-record-sale (NO duplicar - hace marcado atomico)"
+    ],
+    "may_extend": [
+      "Importacion masiva via CSV (coches.net format)",
+      "Generacion de PDF: ficha tecnica + contrato de compraventa",
+      "Notificaciones (email lead, SMS recordatorio prueba)",
+      "Tasacion online conectada a EurotaxGlass o similar",
+      "Stripe para reservas con paga y senal",
+      "Multi-stand: anadir location_id"
+    ],
+    "must_not_duplicate": [
+      "No crear endpoints paralelos de leads o pruebas",
+      "No recrear tablas existentes",
+      "No mover la ficha publica a /admin (publica por SEO)"
+    ]
+  },
+  "database_contract": {
+    "mode": "domain-schema-included",
+    "schema_path": "dypai/schema.sql",
+    "tables": [
+      { "name": "vehicles", "purpose": "Catalogo con marca/modelo, ano, km, fuel, transmission, body, precio, fotos jsonb, features jsonb, condition (new/km0/demo/used/classic), status (available/reserved/sold/coming_soon/withdrawn)" },
+      { "name": "leads", "purpose": "Pipeline (inquiry/valuation/test_drive/callback/financing) con status new->contacted->qualified->negotiating->won/lost" },
+      { "name": "test_drives", "purpose": "Pruebas con vehicle_id, lead_id, fecha y status requested/confirmed/completed/cancelled/no_show" },
+      { "name": "sales", "purpose": "Ventas con precio, descuento, valor de coche entregado, financiacion" },
+      { "name": "dealership_settings", "purpose": "Singleton id=1 con datos del concesionario, garantia por defecto, anuncio" }
+    ],
+    "system_tables_used": ["system.users", "system.auth_config"],
+    "guidance": [
+      "Precios en INTEGER cents.",
+      "vehicles.features y vehicles.images son jsonb (array de strings).",
+      "Seed con 8 vehiculos reales (Golf, Corolla Hybrid, BMW Serie 3, Tesla Model 3, SEAT Ibiza, Renault Captur PHEV, Mercedes C-Class, Citroen C3) con fotos Unsplash."
+    ]
+  },
+  "default_first_screen": {
+    "page_public": "src/pages/public/Home.tsx",
+    "page_private": "src/pages/admin/Dashboard.tsx",
+    "shape_public": "Hero -> FeaturedVehicles -> Financing -> Location",
+    "shape_private": "4 KPIs + leads recientes + proximas pruebas (refresh 20s)",
+    "data_strategy": "Backend ya provisionado con seed (8 vehiculos)",
+    "interaction_public": "CTA -> /inventario; click vehiculo -> ficha; 'Me interesa' abre dialog con form de lead",
+    "interaction_private": "Click en vehiculo abre editor; kanban de leads; 'Registrar venta' marca vendido + cierra lead won"
+  },
+  "media_plan": {
+    "should_generate_images": true,
+    "default_image_count": 3,
+    "max_image_count": 5,
+    "image_targets": [
+      "hero showroom oscuro premium con coche destacado bajo luz cinematica",
+      "interior de vehiculo destacado (cabina/salpicadero, look automotive editorial)",
+      "escena de test drive en carretera abierta o curva costera al atardecer",
+      "infografia/ilustracion sutil de financiacion (no foto generica de banco)",
+      "ubicacion del concesionario (showroom exterior o fachada nocturna)"
+    ],
+    "guidance": "Estetica dark automotive: negro/grafito + motor orange como acento. Evitar fotos de stock genericas tipo manos sobre llaves, hombre de traje. Buscar look editorial automotive (Top Gear/Carwow), iluminacion dramatica, angulos bajos, reflejos. No mezclar con paletas claras de la landing."
+  },
+  "agent_brief": {
+    "already_included": [
+      "Landing publica dark automotive (Hero + Featured + Financiacion + Ubicacion)",
+      "/inventario con filtros laterales + sort",
+      "/coche/:id con galeria + spec sheet + features + simulador financiacion + similares + leads/test drive forms",
+      "Admin: Dashboard live + Vehiculos CRUD + Leads KANBAN + Detalle lead con atajos + Pruebas agenda + Ventas + Ajustes",
+      "Backend 5 tablas + 21 endpoints + seed (8 vehiculos)",
+      "admin-record-sale atomico (marca sold + cierra lead won + crea sale)"
+    ],
+    "adaptation_steps": [
+      "Personalizar globals.css (mantener dark + orange)",
+      "Editar dealership_settings desde /admin/ajustes",
+      "Borrar seed y subir fotos/datos reales",
+      "Anadir vendedores via auth"
+    ],
+    "do_not_rebuild": [
+      "No rehacer auth ni login",
+      "No recrear tablas existentes",
+      "No quitar el simulador de financiacion (gancho de captacion)",
+      "No mover /inventario a /admin (SEO)",
+      "No crear endpoints paralelos de leads/test-drive: submit-lead y submit-test-drive ya existen y submit-test-drive ademas crea automaticamente un lead tipo test_drive. Reusar siempre.",
+      "No reescribir admin-record-sale: ya es atomico (marca vehiculo sold + cierra lead won + crea sale en una sola call)"
+    ],
+    "first_build_goal": "Concesionario funcionando: navegar inventario, abrir coche, enviar lead, gestionar pipeline.",
+    "completion_checks": [
+      "bun run build pasa sin errores",
+      "/ y /inventario muestran seed",
+      "/coche/<id> tiene galeria + simulador + forms",
+      "/admin/leads muestra kanban",
+      "Registrar venta marca coche vendido + cierra lead"
+    ]
+  },
+  "customization_targets": [
+    { "key": "dealership_name", "files": ["dypai/schema.sql", "index.html"], "description": "Nombre del concesionario" },
+    { "key": "palette", "files": ["src/globals.css"], "description": "Paleta HSL - motor orange es el accent" },
+    { "key": "vehicles_seed", "files": ["dypai/schema.sql"], "description": "8 coches seed con fotos Unsplash" },
+    { "key": "hero_copy", "files": ["src/components/landing/Hero.tsx"], "description": "'CONDUCE. ENAMORATE. LLEVATELO.' + stats" }
+  ],
+  "verification_contract": {
+    "commands": ["bun install", "bun run build"],
+    "manual_checks": [
+      "/inventario filtra correctamente",
+      "/coche/<id> muestra simulador funcionando",
+      "Enviar lead aparece en /admin/leads",
+      "Pasar lead a contacted actualiza contacted_at",
+      "Registrar venta marca vehiculo sold"
+    ],
+    "agent_checks": ["dypai_push con skip_validation:true", "manage_drafts publish"]
+  },
+  "required_env_vars": ["VITE_DYPAI_URL"],
+  "required_integrations": [],
+  "preferred_providers": { "frontend": "vite", "auth": "better-auth via DYPAI SDK", "backend": "DYPAI workflows" },
+  "dependencies": [
+    "@dypai-ai/client-sdk", "react-router-dom", "lucide-react", "sonner", "tailwind-merge",
+    "tailwindcss-animate", "date-fns",
+    "@radix-ui/react-dialog", "@radix-ui/react-select", "@radix-ui/react-separator", "@radix-ui/react-tooltip"
+  ],
+  "agent_instructions": "Plantilla concesionario con landing publica dark automotive (Hero + featured + financiacion + ubicacion), /inventario con filtros y orden, /coche/:id con galeria + spec sheet + simulador financiacion + similares + leads, y admin pesado con dashboard live + vehiculos CRUD + leads KANBAN + detalle de lead con atajos llamar/whatsapp/email + pruebas en agenda semanal + ventas + ajustes. Stack Vite + React 19 + Tailwind 3 con Anton + Geist y paleta negro premium + motor orange. Backend 5 tablas + 21 endpoints. admin-record-sale es atomico: marca vehiculo sold, cierra lead won, crea sale - NO duplicar. submit-test-drive crea lead tipo test_drive asociado. NUNCA quitar el simulador de financiacion (gancho de captacion)."
+}

@@ -1,0 +1,44 @@
+name: get-vehicle-public
+method: GET
+description: Public vehicle detail
+trigger:
+  http_api:
+    auth_mode: public
+input:
+  type: object
+  required: [id]
+  properties:
+    id: { type: string }
+output:
+  type: object
+  properties:
+    id: { type: string }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        SELECT v.id, v.stock_number, v.make, v.model, v.variant, v.year, v.kilometers,
+               v.fuel_type, v.transmission, v.body_type, v.doors, v.seats,
+               v.power_hp, v.displacement_cc, v.color_exterior, v.color_interior,
+               v.condition, v.price_cents, v.previous_price_cents, v.monthly_finance_cents,
+               v.status, v.headline, v.description, v.features, v.images, v.cover_image_url,
+               v.warranty_months, v.itv_until,
+               (
+                 SELECT COALESCE(json_agg(json_build_object(
+                   'id', s.id, 'make', s.make, 'model', s.model, 'variant', s.variant,
+                   'year', s.year, 'kilometers', s.kilometers, 'price_cents', s.price_cents,
+                   'cover_image_url', s.cover_image_url, 'condition', s.condition, 'fuel_type', s.fuel_type
+                 )), '[]'::json)
+                 FROM (
+                   SELECT id, make, model, variant, year, kilometers, price_cents, cover_image_url, condition, fuel_type
+                   FROM public.vehicles
+                   WHERE id != v.id AND status = 'available'
+                   ORDER BY ABS(price_cents - v.price_cents)
+                   LIMIT 4
+                 ) s
+               ) AS similar
+        FROM public.vehicles v
+        WHERE v.id = ${input.id}::uuid

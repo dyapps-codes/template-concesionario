@@ -1,0 +1,71 @@
+name: admin-record-sale
+method: POST
+description: Record a vehicle sale, mark vehicle as sold, mark lead as won
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  required: [vehicle_id, customer_name, customer_phone, sale_price_cents]
+  properties:
+    vehicle_id: { type: string }
+    lead_id: { type: string }
+    customer_name: { type: string }
+    customer_email: { type: string }
+    customer_phone: { type: string }
+    customer_document_id: { type: string }
+    sale_price_cents: { type: integer }
+    discount_cents: { type: integer }
+    trade_in_value_cents: { type: integer }
+    financed: { type: boolean }
+    finance_company: { type: string }
+    payment_method: { type: string }
+    notes: { type: string }
+    delivered_at: { type: string }
+output:
+  type: object
+  properties:
+    id: { type: string }
+    sale_number: { type: string }
+workflow:
+  nodes:
+    - id: record
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH new_sale AS (
+          INSERT INTO public.sales (
+            vehicle_id, lead_id, customer_name, customer_email, customer_phone, customer_document_id,
+            sale_price_cents, discount_cents, trade_in_value_cents, financed, finance_company,
+            payment_method, notes, delivered_at
+          )
+          VALUES (
+            ${input.vehicle_id}::uuid,
+            NULLIF(${input.lead_id}, '')::uuid,
+            ${input.customer_name},
+            COALESCE(${input.customer_email}, ''),
+            ${input.customer_phone},
+            COALESCE(${input.customer_document_id}, ''),
+            ${input.sale_price_cents},
+            COALESCE(${input.discount_cents}, 0),
+            COALESCE(${input.trade_in_value_cents}, 0),
+            COALESCE(${input.financed}, false),
+            COALESCE(${input.finance_company}, ''),
+            COALESCE(${input.payment_method}, 'transfer'),
+            COALESCE(${input.notes}, ''),
+            NULLIF(${input.delivered_at}, '')::date
+          )
+          RETURNING id, sale_number
+        ),
+        upd_vehicle AS (
+          UPDATE public.vehicles SET status = 'sold', updated_at = NOW()
+          WHERE id = ${input.vehicle_id}::uuid
+          RETURNING id
+        ),
+        upd_lead AS (
+          UPDATE public.leads SET status = 'won', closed_at = NOW(), updated_at = NOW()
+          WHERE id = NULLIF(${input.lead_id}, '')::uuid
+          RETURNING id
+        )
+        SELECT id, sale_number FROM new_sale

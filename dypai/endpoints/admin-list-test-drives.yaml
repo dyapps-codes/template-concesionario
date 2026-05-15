@@ -1,0 +1,35 @@
+name: admin-list-test-drives
+method: GET
+description: List test drives within a date range
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  properties:
+    from: { type: string }
+    to: { type: string }
+    limit: { type: integer, default: 500 }
+output:
+  type: object
+  properties:
+    test_drives: { type: array }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH list AS (
+          SELECT td.id, td.test_drive_number, td.customer_name, td.customer_email, td.customer_phone,
+                 td.driver_license, td.scheduled_at, td.duration_minutes, td.status, td.notes,
+                 td.vehicle_id, v.make, v.model, v.variant, v.year, v.stock_number
+          FROM public.test_drives td
+          LEFT JOIN public.vehicles v ON v.id = td.vehicle_id
+          WHERE (NULLIF(${input.from}, '')::timestamptz IS NULL OR td.scheduled_at >= NULLIF(${input.from}, '')::timestamptz)
+            AND (NULLIF(${input.to}, '')::timestamptz IS NULL OR td.scheduled_at <= NULLIF(${input.to}, '')::timestamptz)
+          ORDER BY td.scheduled_at
+          LIMIT ${input.limit}
+        )
+        SELECT COALESCE(json_agg(l.*), '[]'::json) AS test_drives FROM list l

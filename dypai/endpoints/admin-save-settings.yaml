@@ -1,0 +1,50 @@
+name: admin-save-settings
+method: POST
+description: Update dealership settings (singleton)
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  properties:
+    dealership_name: { type: string }
+    tagline: { type: string }
+    hero_eyebrow: { type: string }
+    contact_email: { type: string }
+    contact_phone: { type: string }
+    whatsapp: { type: string }
+    address: { type: string }
+    opening_hours: { type: string }
+    brands: { type: string }
+    warranty_default_months: { type: integer }
+    announcement: { type: string }
+    currency: { type: string }
+    hero_image_url: { type: string }
+output:
+  type: object
+  properties:
+    id: { type: integer }
+workflow:
+  nodes:
+    - id: update
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        UPDATE public.dealership_settings SET
+          dealership_name = COALESCE(${input.dealership_name}, dealership_name),
+          tagline = COALESCE(${input.tagline}, tagline),
+          hero_eyebrow = COALESCE(${input.hero_eyebrow}, hero_eyebrow),
+          contact_email = COALESCE(${input.contact_email}, contact_email),
+          contact_phone = COALESCE(${input.contact_phone}, contact_phone),
+          whatsapp = COALESCE(${input.whatsapp}, whatsapp),
+          address = COALESCE(${input.address}, address),
+          opening_hours = COALESCE(${input.opening_hours}, opening_hours),
+          brands = COALESCE(${input.brands}, brands),
+          warranty_default_months = COALESCE(${input.warranty_default_months}, warranty_default_months),
+          announcement = COALESCE(${input.announcement}, announcement),
+          currency = COALESCE(${input.currency}, currency),
+          hero_image_url = COALESCE(${input.hero_image_url}, hero_image_url),
+          updated_at = NOW()
+        WHERE id = 1
+        RETURNING id

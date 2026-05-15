@@ -1,0 +1,36 @@
+name: admin-list-sales
+method: GET
+description: List sales
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  properties:
+    from: { type: string }
+    to: { type: string }
+    limit: { type: integer, default: 200 }
+output:
+  type: object
+  properties:
+    sales: { type: array }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH list AS (
+          SELECT s.id, s.sale_number, s.sold_at, s.delivered_at, s.customer_name, s.customer_phone,
+                 s.sale_price_cents, s.discount_cents, s.trade_in_value_cents,
+                 s.financed, s.finance_company, s.payment_method, s.status,
+                 s.vehicle_id, v.make, v.model, v.variant, v.year, v.stock_number, v.cover_image_url
+          FROM public.sales s
+          LEFT JOIN public.vehicles v ON v.id = s.vehicle_id
+          WHERE (NULLIF(${input.from}, '')::timestamptz IS NULL OR s.sold_at >= NULLIF(${input.from}, '')::timestamptz)
+            AND (NULLIF(${input.to}, '')::timestamptz IS NULL OR s.sold_at <= NULLIF(${input.to}, '')::timestamptz)
+          ORDER BY s.sold_at DESC
+          LIMIT ${input.limit}
+        )
+        SELECT COALESCE(json_agg(l.*), '[]'::json) AS sales FROM list l

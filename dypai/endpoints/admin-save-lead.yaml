@@ -1,0 +1,46 @@
+name: admin-save-lead
+method: POST
+description: Update a lead (status, priority, notes, assignment)
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  required: [id]
+  properties:
+    id: { type: string }
+    status: { type: string }
+    priority: { type: string }
+    assigned_to_email: { type: string }
+    notes: { type: string }
+    customer_name: { type: string }
+    customer_email: { type: string }
+    customer_phone: { type: string }
+output:
+  type: object
+  properties:
+    id: { type: string }
+workflow:
+  nodes:
+    - id: update
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        UPDATE public.leads SET
+          status = COALESCE(${input.status}, status),
+          priority = COALESCE(${input.priority}, priority),
+          assigned_to_email = COALESCE(${input.assigned_to_email}, assigned_to_email),
+          notes = COALESCE(${input.notes}, notes),
+          customer_name = COALESCE(${input.customer_name}, customer_name),
+          customer_email = COALESCE(${input.customer_email}, customer_email),
+          customer_phone = COALESCE(${input.customer_phone}, customer_phone),
+          contacted_at = CASE
+            WHEN COALESCE(${input.status}, status) IN ('contacted','qualified','negotiating') AND contacted_at IS NULL THEN NOW()
+            ELSE contacted_at END,
+          closed_at = CASE
+            WHEN COALESCE(${input.status}, status) IN ('won','lost') THEN NOW()
+            ELSE NULL END,
+          updated_at = NOW()
+        WHERE id = ${input.id}::uuid
+        RETURNING id

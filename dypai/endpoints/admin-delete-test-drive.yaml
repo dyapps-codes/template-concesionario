@@ -1,0 +1,24 @@
+name: admin-delete-test-drive
+method: DELETE
+description: Delete a test drive
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  required: [id]
+  properties:
+    id: { type: string }
+output:
+  type: object
+  properties:
+    ok: { type: boolean }
+workflow:
+  nodes:
+    - id: del
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH d AS (DELETE FROM public.test_drives WHERE id = ${input.id}::uuid RETURNING 1)
+        SELECT (count(*) > 0) AS ok FROM d

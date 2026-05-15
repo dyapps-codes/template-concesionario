@@ -1,0 +1,45 @@
+name: admin-get-vehicle
+method: GET
+description: Admin full vehicle detail
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  required: [id]
+  properties:
+    id: { type: string }
+output:
+  type: object
+  properties:
+    id: { type: string }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        SELECT v.*,
+          (
+            SELECT COALESCE(json_agg(l.*), '[]'::json)
+            FROM (
+              SELECT id, lead_number, type, customer_name, customer_phone, status, priority, created_at
+              FROM public.leads
+              WHERE vehicle_id = v.id
+              ORDER BY created_at DESC
+              LIMIT 20
+            ) l
+          ) AS leads,
+          (
+            SELECT COALESCE(json_agg(td.*), '[]'::json)
+            FROM (
+              SELECT id, test_drive_number, customer_name, scheduled_at, status
+              FROM public.test_drives
+              WHERE vehicle_id = v.id
+              ORDER BY scheduled_at DESC
+              LIMIT 20
+            ) td
+          ) AS test_drives
+        FROM public.vehicles v
+        WHERE v.id = ${input.id}::uuid

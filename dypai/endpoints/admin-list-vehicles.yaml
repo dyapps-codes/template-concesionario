@@ -1,0 +1,41 @@
+name: admin-list-vehicles
+method: GET
+description: Admin list of all vehicles with optional filters
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  properties:
+    search: { type: string }
+    status: { type: string }
+    condition: { type: string }
+    limit: { type: integer, default: 200 }
+output:
+  type: object
+  properties:
+    vehicles: { type: array }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH list AS (
+          SELECT v.id, v.stock_number, v.make, v.model, v.variant, v.year, v.kilometers,
+                 v.fuel_type, v.transmission, v.condition, v.price_cents, v.status,
+                 v.cover_image_url, v.is_featured, v.created_at,
+                 (SELECT COUNT(*) FROM public.leads WHERE vehicle_id = v.id AND status IN ('new','contacted','qualified','negotiating')) AS active_leads
+          FROM public.vehicles v
+          WHERE (${input.search}::text IS NULL OR ${input.search} = ''
+                 OR v.make ILIKE '%' || ${input.search} || '%'
+                 OR v.model ILIKE '%' || ${input.search} || '%'
+                 OR v.variant ILIKE '%' || ${input.search} || '%'
+                 OR v.stock_number ILIKE '%' || ${input.search} || '%')
+            AND (NULLIF(${input.status}, '') IS NULL OR v.status = ${input.status})
+            AND (NULLIF(${input.condition}, '') IS NULL OR v.condition = ${input.condition})
+          ORDER BY v.is_featured DESC, v.created_at DESC
+          LIMIT ${input.limit}
+        )
+        SELECT COALESCE(json_agg(l.*), '[]'::json) AS vehicles FROM list l

@@ -1,0 +1,54 @@
+name: admin-dashboard
+method: GET
+description: Admin KPIs (vehicles available, new leads, today test drives, sold this month)
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  properties: {}
+output:
+  type: object
+  properties:
+    available_count: { type: integer }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH stats AS (
+          SELECT
+            (SELECT COUNT(*) FROM public.vehicles WHERE status = 'available') AS available_count,
+            (SELECT COUNT(*) FROM public.vehicles WHERE status = 'reserved') AS reserved_count,
+            (SELECT COUNT(*) FROM public.leads WHERE status IN ('new','contacted')) AS pending_leads,
+            (SELECT COUNT(*) FROM public.leads WHERE status = 'new') AS new_leads,
+            (SELECT COUNT(*) FROM public.test_drives WHERE scheduled_at::date = current_date AND status IN ('requested','confirmed')) AS today_test_drives,
+            (SELECT COUNT(*) FROM public.sales WHERE date_trunc('month', sold_at) = date_trunc('month', current_date) AND status = 'completed') AS month_sales_count,
+            (SELECT COALESCE(SUM(sale_price_cents), 0) FROM public.sales WHERE date_trunc('month', sold_at) = date_trunc('month', current_date) AND status = 'completed') AS month_revenue_cents
+        ),
+        new_leads_list AS (
+          SELECT l.id, l.lead_number, l.customer_name, l.customer_phone, l.type, l.created_at,
+                 v.make, v.model, v.year
+          FROM public.leads l
+          LEFT JOIN public.vehicles v ON v.id = l.vehicle_id
+          WHERE l.status IN ('new','contacted')
+          ORDER BY l.created_at DESC
+          LIMIT 8
+        ),
+        upcoming_td AS (
+          SELECT td.id, td.test_drive_number, td.customer_name, td.customer_phone,
+                 td.scheduled_at, td.status, v.make, v.model
+          FROM public.test_drives td
+          LEFT JOIN public.vehicles v ON v.id = td.vehicle_id
+          WHERE td.scheduled_at > NOW() AND td.status IN ('requested','confirmed')
+          ORDER BY td.scheduled_at ASC
+          LIMIT 6
+        )
+        SELECT
+          s.available_count, s.reserved_count, s.pending_leads, s.new_leads,
+          s.today_test_drives, s.month_sales_count, s.month_revenue_cents,
+          (SELECT COALESCE(json_agg(n.*), '[]'::json) FROM new_leads_list n) AS recent_leads,
+          (SELECT COALESCE(json_agg(t.*), '[]'::json) FROM upcoming_td t) AS upcoming_test_drives
+        FROM stats s

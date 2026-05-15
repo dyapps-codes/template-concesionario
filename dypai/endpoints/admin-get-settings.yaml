@@ -1,0 +1,23 @@
+name: admin-get-settings
+method: GET
+description: Admin read dealership settings
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  properties: {}
+output:
+  type: object
+  properties:
+    dealership_name: { type: string }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        SELECT id, dealership_name, tagline, hero_eyebrow, contact_email, contact_phone, whatsapp,
+               address, opening_hours, brands, warranty_default_months, announcement, currency, hero_image_url
+        FROM public.dealership_settings WHERE id = 1

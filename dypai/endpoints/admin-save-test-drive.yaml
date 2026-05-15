@@ -1,0 +1,63 @@
+name: admin-save-test-drive
+method: POST
+description: Create or update a test drive
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  required: [vehicle_id, customer_name, customer_phone, scheduled_at]
+  properties:
+    id: { type: string }
+    vehicle_id: { type: string }
+    customer_name: { type: string }
+    customer_email: { type: string }
+    customer_phone: { type: string }
+    driver_license: { type: string }
+    scheduled_at: { type: string }
+    duration_minutes: { type: integer }
+    status: { type: string }
+    notes: { type: string }
+output:
+  type: object
+  properties:
+    id: { type: string }
+workflow:
+  nodes:
+    - id: upsert
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH existing AS (
+          SELECT id FROM public.test_drives WHERE id = NULLIF(${input.id}, '')::uuid LIMIT 1
+        ),
+        updated AS (
+          UPDATE public.test_drives SET
+            vehicle_id = ${input.vehicle_id}::uuid,
+            customer_name = ${input.customer_name},
+            customer_email = COALESCE(${input.customer_email}, customer_email),
+            customer_phone = ${input.customer_phone},
+            driver_license = COALESCE(${input.driver_license}, driver_license),
+            scheduled_at = ${input.scheduled_at}::timestamptz,
+            duration_minutes = COALESCE(${input.duration_minutes}, duration_minutes),
+            status = COALESCE(${input.status}, status),
+            notes = COALESCE(${input.notes}, notes),
+            updated_at = NOW()
+          WHERE id = (SELECT id FROM existing)
+          RETURNING id
+        ),
+        inserted AS (
+          INSERT INTO public.test_drives (vehicle_id, customer_name, customer_email, customer_phone,
+                                          driver_license, scheduled_at, duration_minutes, status, notes)
+          SELECT ${input.vehicle_id}::uuid, ${input.customer_name},
+                 COALESCE(${input.customer_email}, ''), ${input.customer_phone},
+                 COALESCE(${input.driver_license}, ''),
+                 ${input.scheduled_at}::timestamptz,
+                 COALESCE(${input.duration_minutes}, 30),
+                 COALESCE(${input.status}, 'confirmed'),
+                 COALESCE(${input.notes}, '')
+          WHERE NOT EXISTS (SELECT 1 FROM existing)
+          RETURNING id
+        )
+        SELECT id FROM updated UNION ALL SELECT id FROM inserted

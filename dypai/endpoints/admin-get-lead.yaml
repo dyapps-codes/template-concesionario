@@ -1,0 +1,28 @@
+name: admin-get-lead
+method: GET
+description: Lead detail
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  required: [id]
+  properties:
+    id: { type: string }
+output:
+  type: object
+  properties:
+    id: { type: string }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        SELECT l.*,
+          v.make, v.model, v.variant, v.year, v.kilometers, v.price_cents,
+          v.cover_image_url, v.stock_number, v.status AS vehicle_status
+        FROM public.leads l
+        LEFT JOIN public.vehicles v ON v.id = l.vehicle_id
+        WHERE l.id = ${input.id}::uuid

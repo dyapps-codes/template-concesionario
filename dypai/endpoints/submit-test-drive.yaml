@@ -1,0 +1,55 @@
+name: submit-test-drive
+method: POST
+description: Public test drive request
+trigger:
+  http_api:
+    auth_mode: public
+input:
+  type: object
+  required: [vehicle_id, customer_name, customer_phone, scheduled_at]
+  properties:
+    vehicle_id: { type: string }
+    customer_name: { type: string }
+    customer_email: { type: string }
+    customer_phone: { type: string }
+    driver_license: { type: string }
+    scheduled_at: { type: string }
+    notes: { type: string }
+output:
+  type: object
+  properties:
+    id: { type: string }
+    test_drive_number: { type: string }
+workflow:
+  nodes:
+    - id: insert
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH new_td AS (
+          INSERT INTO public.test_drives (
+            vehicle_id, customer_name, customer_email, customer_phone, driver_license,
+            scheduled_at, notes
+          )
+          VALUES (
+            ${input.vehicle_id}::uuid, ${input.customer_name},
+            COALESCE(${input.customer_email}, ''), ${input.customer_phone},
+            COALESCE(${input.driver_license}, ''),
+            ${input.scheduled_at}::timestamptz,
+            COALESCE(${input.notes}, '')
+          )
+          RETURNING id, test_drive_number, vehicle_id, customer_name, customer_phone, customer_email
+        ),
+        ins_lead AS (
+          INSERT INTO public.leads (
+            type, vehicle_id, customer_name, customer_email, customer_phone,
+            message, source
+          )
+          SELECT 'test_drive', vehicle_id, customer_name, customer_email, customer_phone,
+                 'Solicitud de prueba programada para ' || ${input.scheduled_at}::text,
+                 'website'
+          FROM new_td
+          RETURNING id
+        )
+        SELECT id, test_drive_number FROM new_td

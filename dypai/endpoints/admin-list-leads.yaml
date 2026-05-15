@@ -1,0 +1,45 @@
+name: admin-list-leads
+method: GET
+description: List leads with optional status/type filter
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  properties:
+    status: { type: string }
+    type: { type: string }
+    active_only: { type: boolean, default: false }
+    search: { type: string }
+output:
+  type: object
+  properties:
+    leads: { type: array }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH list AS (
+          SELECT l.id, l.lead_number, l.type, l.customer_name, l.customer_email, l.customer_phone,
+                 l.message, l.status, l.priority, l.source, l.assigned_to_email, l.created_at, l.updated_at,
+                 l.vehicle_id,
+                 v.make, v.model, v.variant, v.year, v.price_cents, v.cover_image_url,
+                 l.trade_in_make, l.trade_in_model, l.trade_in_year, l.trade_in_km
+          FROM public.leads l
+          LEFT JOIN public.vehicles v ON v.id = l.vehicle_id
+          WHERE (NULLIF(${input.status}, '') IS NULL OR l.status = ${input.status})
+            AND (NULLIF(${input.type}, '') IS NULL OR l.type = ${input.type})
+            AND (${input.active_only}::boolean IS NOT TRUE OR l.status IN ('new','contacted','qualified','negotiating'))
+            AND (${input.search}::text IS NULL OR ${input.search} = ''
+                 OR l.customer_name ILIKE '%' || ${input.search} || '%'
+                 OR l.customer_phone ILIKE '%' || ${input.search} || '%'
+                 OR l.lead_number ILIKE '%' || ${input.search} || '%')
+          ORDER BY
+            CASE l.priority WHEN 'urgent' THEN 1 WHEN 'high' THEN 2 WHEN 'normal' THEN 3 ELSE 4 END,
+            l.created_at DESC
+          LIMIT 500
+        )
+        SELECT COALESCE(json_agg(l.*), '[]'::json) AS leads FROM list l

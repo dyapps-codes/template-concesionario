@@ -1,0 +1,121 @@
+name: admin-save-vehicle
+method: POST
+description: Create or update a vehicle
+trigger:
+  http_api:
+    auth_mode: jwt
+input:
+  type: object
+  required: [make, model, year]
+  properties:
+    id: { type: string }
+    vin: { type: string }
+    make: { type: string }
+    model: { type: string }
+    variant: { type: string }
+    year: { type: integer }
+    kilometers: { type: integer }
+    fuel_type: { type: string }
+    transmission: { type: string }
+    body_type: { type: string }
+    doors: { type: integer }
+    seats: { type: integer }
+    power_hp: { type: integer }
+    displacement_cc: { type: integer }
+    color_exterior: { type: string }
+    color_interior: { type: string }
+    condition: { type: string }
+    price_cents: { type: integer }
+    previous_price_cents: { type: integer }
+    monthly_finance_cents: { type: integer }
+    status: { type: string }
+    headline: { type: string }
+    description: { type: string }
+    features: { type: array }
+    images: { type: array }
+    cover_image_url: { type: string }
+    warranty_months: { type: integer }
+    is_featured: { type: boolean }
+    sort_order: { type: integer }
+output:
+  type: object
+  properties:
+    id: { type: string }
+    stock_number: { type: string }
+workflow:
+  nodes:
+    - id: upsert
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH existing AS (
+          SELECT id FROM public.vehicles WHERE id = NULLIF(${input.id}, '')::uuid LIMIT 1
+        ),
+        updated AS (
+          UPDATE public.vehicles SET
+            vin = COALESCE(${input.vin}, vin),
+            make = ${input.make},
+            model = ${input.model},
+            variant = COALESCE(${input.variant}, variant),
+            year = ${input.year},
+            kilometers = COALESCE(${input.kilometers}, kilometers),
+            fuel_type = COALESCE(${input.fuel_type}, fuel_type),
+            transmission = COALESCE(${input.transmission}, transmission),
+            body_type = COALESCE(${input.body_type}, body_type),
+            doors = COALESCE(${input.doors}, doors),
+            seats = COALESCE(${input.seats}, seats),
+            power_hp = COALESCE(${input.power_hp}, power_hp),
+            displacement_cc = COALESCE(${input.displacement_cc}, displacement_cc),
+            color_exterior = COALESCE(${input.color_exterior}, color_exterior),
+            color_interior = COALESCE(${input.color_interior}, color_interior),
+            condition = COALESCE(${input.condition}, condition),
+            price_cents = COALESCE(${input.price_cents}, price_cents),
+            previous_price_cents = COALESCE(${input.previous_price_cents}, previous_price_cents),
+            monthly_finance_cents = COALESCE(${input.monthly_finance_cents}, monthly_finance_cents),
+            status = COALESCE(${input.status}, status),
+            headline = COALESCE(${input.headline}, headline),
+            description = COALESCE(${input.description}, description),
+            features = COALESCE(${input.features}::jsonb, features),
+            images = COALESCE(${input.images}::jsonb, images),
+            cover_image_url = COALESCE(${input.cover_image_url}, cover_image_url),
+            warranty_months = COALESCE(${input.warranty_months}, warranty_months),
+            is_featured = COALESCE(${input.is_featured}, is_featured),
+            sort_order = COALESCE(${input.sort_order}, sort_order),
+            updated_at = NOW()
+          WHERE id = (SELECT id FROM existing)
+          RETURNING id, stock_number
+        ),
+        inserted AS (
+          INSERT INTO public.vehicles (
+            vin, make, model, variant, year, kilometers, fuel_type, transmission, body_type,
+            doors, seats, power_hp, displacement_cc, color_exterior, color_interior,
+            condition, price_cents, previous_price_cents, monthly_finance_cents, status,
+            headline, description, features, images, cover_image_url, warranty_months,
+            is_featured, sort_order
+          )
+          SELECT NULLIF(${input.vin}, ''), ${input.make}, ${input.model},
+                 COALESCE(${input.variant}, ''), ${input.year},
+                 COALESCE(${input.kilometers}, 0),
+                 COALESCE(${input.fuel_type}, 'gasoline'),
+                 COALESCE(${input.transmission}, 'manual'),
+                 COALESCE(${input.body_type}, 'sedan'),
+                 COALESCE(${input.doors}, 5),
+                 COALESCE(${input.seats}, 5),
+                 ${input.power_hp}, ${input.displacement_cc},
+                 COALESCE(${input.color_exterior}, ''), COALESCE(${input.color_interior}, ''),
+                 COALESCE(${input.condition}, 'used'),
+                 COALESCE(${input.price_cents}, 0),
+                 ${input.previous_price_cents}, ${input.monthly_finance_cents},
+                 COALESCE(${input.status}, 'available'),
+                 COALESCE(${input.headline}, ''), COALESCE(${input.description}, ''),
+                 COALESCE(${input.features}::jsonb, '[]'::jsonb),
+                 COALESCE(${input.images}::jsonb, '[]'::jsonb),
+                 COALESCE(${input.cover_image_url}, ''),
+                 COALESCE(${input.warranty_months}, 12),
+                 COALESCE(${input.is_featured}, false),
+                 COALESCE(${input.sort_order}, 100)
+          WHERE NOT EXISTS (SELECT 1 FROM existing)
+          RETURNING id, stock_number
+        )
+        SELECT id, stock_number FROM updated UNION ALL SELECT id, stock_number FROM inserted

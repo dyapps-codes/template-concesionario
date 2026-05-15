@@ -1,0 +1,74 @@
+name: list-vehicles-public
+method: GET
+description: Public catalog with filters (status, condition, make, fuel, price/year range)
+trigger:
+  http_api:
+    auth_mode: public
+input:
+  type: object
+  properties:
+    search: { type: string }
+    condition: { type: string }
+    make: { type: string }
+    fuel_type: { type: string }
+    transmission: { type: string }
+    body_type: { type: string }
+    price_min_cents: { type: integer }
+    price_max_cents: { type: integer }
+    year_min: { type: integer }
+    year_max: { type: integer }
+    featured_only: { type: boolean, default: false }
+    sort: { type: string, default: "newest" }
+    limit: { type: integer, default: 60 }
+    offset: { type: integer, default: 0 }
+output:
+  type: object
+  properties:
+    vehicles: { type: array }
+workflow:
+  nodes:
+    - id: data
+      type: dypai_database
+      return: true
+      operation: query
+      query: |-
+        WITH list AS (
+          SELECT v.id, v.stock_number, v.make, v.model, v.variant, v.year, v.kilometers,
+                 v.fuel_type, v.transmission, v.body_type, v.power_hp, v.color_exterior,
+                 v.condition, v.price_cents, v.previous_price_cents, v.monthly_finance_cents,
+                 v.status, v.headline, v.cover_image_url, v.images, v.is_featured
+          FROM public.vehicles v
+          WHERE v.status IN ('available','reserved','coming_soon')
+            AND (${input.search}::text IS NULL OR ${input.search} = ''
+                 OR v.make ILIKE '%' || ${input.search} || '%'
+                 OR v.model ILIKE '%' || ${input.search} || '%'
+                 OR v.variant ILIKE '%' || ${input.search} || '%'
+                 OR v.headline ILIKE '%' || ${input.search} || '%')
+            AND (NULLIF(${input.condition}, '') IS NULL OR v.condition = ${input.condition})
+            AND (NULLIF(${input.make}, '') IS NULL OR v.make = ${input.make})
+            AND (NULLIF(${input.fuel_type}, '') IS NULL OR v.fuel_type = ${input.fuel_type})
+            AND (NULLIF(${input.transmission}, '') IS NULL OR v.transmission = ${input.transmission})
+            AND (NULLIF(${input.body_type}, '') IS NULL OR v.body_type = ${input.body_type})
+            AND (${input.price_min_cents}::int IS NULL OR v.price_cents >= ${input.price_min_cents})
+            AND (${input.price_max_cents}::int IS NULL OR v.price_cents <= ${input.price_max_cents})
+            AND (${input.year_min}::int IS NULL OR v.year >= ${input.year_min})
+            AND (${input.year_max}::int IS NULL OR v.year <= ${input.year_max})
+            AND (${input.featured_only}::boolean IS NOT TRUE OR v.is_featured = true)
+          ORDER BY
+            CASE WHEN ${input.sort} = 'price_asc' THEN v.price_cents END ASC,
+            CASE WHEN ${input.sort} = 'price_desc' THEN v.price_cents END DESC,
+            CASE WHEN ${input.sort} = 'km_asc' THEN v.kilometers END ASC,
+            CASE WHEN ${input.sort} = 'year_desc' THEN v.year END DESC,
+            v.is_featured DESC, v.sort_order, v.created_at DESC
+          LIMIT ${input.limit} OFFSET ${input.offset}
+        ),
+        facets AS (
+          SELECT
+            (SELECT json_agg(DISTINCT make ORDER BY make) FROM public.vehicles WHERE status IN ('available','reserved','coming_soon')) AS makes,
+            (SELECT COUNT(*) FROM public.vehicles WHERE status IN ('available','reserved','coming_soon')) AS total_available,
+            (SELECT MIN(price_cents) FROM public.vehicles WHERE status = 'available') AS min_price,
+            (SELECT MAX(price_cents) FROM public.vehicles WHERE status = 'available') AS max_price
+        )
+        SELECT
+          (SELECT COALESCE(json_agg(l.*), '[]'::json) FROM list l) AS vehicles,
+          (SELECT row_to_json(f) FROM facets f) AS facets
